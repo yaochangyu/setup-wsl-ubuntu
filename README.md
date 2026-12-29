@@ -439,6 +439,33 @@ wsl
 **問題：** 安裝前的 apt 更新失敗
 **解決：** 更新失敗只會記錄警告並繼續安裝，檢查網路後可用 `sudo ./update.sh --apt-only` 重試；或以 `-SkipUpdate` 略過此步驟。
 
+## 磁碟清理
+
+WSL 與 Windows 各有一支清理腳本，預設只預覽，加上參數才會刪除。
+
+```bash
+# WSL 內，用一般使用者執行（不要加 sudo）
+./scripts/cleanup/cleanup-wsl.sh            # 預覽
+./scripts/cleanup/cleanup-wsl.sh --apply    # 實際清理
+```
+
+```powershell
+# Windows PowerShell
+.\scripts\cleanup\cleanup-windows.ps1            # 預覽
+.\scripts\cleanup\cleanup-windows.ps1 -Apply     # 實際清理（-Days 可調整 Temp 保留天數，預設 3）
+```
+
+| 腳本 | 清理項目 |
+|---|---|
+| `cleanup-wsl.sh` | codebase-memory-mcp 的 `*.stage.*` 暫存檔、套件快取、Copilot／Playwright 快取、Docker build cache 與沒有容器使用的 image |
+| `cleanup-windows.ps1` | `%TEMP%` 的舊內容、Scoop 下載快取與舊版本 |
+
+注意：
+- 刪除後無法復原。沒有容器使用的 image 包含自己建置的。
+- 容器與 volume 不會被刪。
+- WSL 清完後，Windows 不會自動拿回空間，需另外壓縮虛擬磁碟（`ext4.vhdx`）。
+- 清理腳本放在 `scripts/cleanup/` 子資料夾：`scripts/*.sh` 會被安裝與驗證腳本自動載入。
+
 ## 卸載
 
 如需移除已安裝的工具：
@@ -615,7 +642,10 @@ setup-wsl-ubuntu/
     ├── vim.sh                  # Vim 配置
     ├── database.sh             # 資料庫工具（psql, sqlcmd）
     ├── devops.sh               # DevOps 工具（kubectl, helm, terraform, az）
-    └── extra-tools.sh          # 額外工具（gh、awscli、gcloud、uv、Scrapling、npm AI 工具等，依選擇納入）
+    ├── extra-tools.sh          # 額外工具（gh、awscli、gcloud、uv、Scrapling、npm AI 工具等，依選擇納入）
+    └── cleanup/                # 磁碟清理（手動執行，不會被安裝腳本載入）
+        ├── cleanup-wsl.sh      # WSL 端清理
+        └── cleanup-windows.ps1 # Windows 端清理
 ```
 
 ## 常見問題 (FAQ)

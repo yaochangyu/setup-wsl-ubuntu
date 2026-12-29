@@ -39,5 +39,8 @@ setup-wsl-ubuntu/
     ├── rust.sh
     ├── vim.sh
     ├── vscode.sh
-    └── vscode-troubleshoot.sh
+    ├── vscode-troubleshoot.sh
+    └── cleanup/
+        ├── cleanup-windows.ps1
+        └── cleanup-wsl.sh
 ```
