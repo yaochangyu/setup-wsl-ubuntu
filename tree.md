@@ -42,5 +42,6 @@ setup-wsl-ubuntu/
     ├── vscode-troubleshoot.sh
     └── cleanup/
         ├── cleanup-windows.ps1
-        └── cleanup-wsl.sh
+        ├── cleanup-wsl.sh
+        └── install-schedule.sh
 ```

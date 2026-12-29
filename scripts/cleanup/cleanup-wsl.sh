@@ -6,6 +6,7 @@
 # 用法：
 #   ./scripts/cleanup/cleanup-wsl.sh           # 預覽：只列出佔用空間，不刪除
 #   ./scripts/cleanup/cleanup-wsl.sh --apply   # 實際清理
+#   ./scripts/cleanup/cleanup-wsl.sh --safe    # 保守清理（排程用）：保留工具快取與有 tag 的 image
 #
 # 清理項目：
 #   - codebase-memory-mcp 超過 1 天的 *.stage.* 暫存檔（不動正式索引）
@@ -22,11 +23,17 @@
 set -uo pipefail
 
 APPLY=false
+SAFE=false
 case "${1:-}" in
     "") ;;
     --apply) APPLY=true ;;
-    *) echo "用法: $0 [--apply]" >&2; exit 1 ;;
+    --safe) APPLY=true; SAFE=true ;;
+    *) echo "用法: $0 [--apply|--safe]" >&2; exit 1 ;;
 esac
+
+# 沒有終端機（排程）時，sudo 不能停下來等密碼
+SUDO=(sudo)
+[[ -t 0 ]] || SUDO=(sudo -n)
 
 if [[ ${EUID} -eq 0 ]]; then
     echo "請用一般使用者執行，不要加 sudo" >&2
@@ -85,20 +92,26 @@ clean() {
     has go && go clean -cache
     has dotnet && dotnet nuget locals http-cache --clear
     if has apt-get; then
-        sudo apt-get clean
-        sudo apt-get autoremove -y
+        "${SUDO[@]}" apt-get clean
+        [[ "${SAFE}" == "true" ]] || "${SUDO[@]}" apt-get autoremove -y
     fi
 
-    echo "--- 工具快取"
-    rm -rf "${HOME}/.cache/copilot" "${HOME}/.cache/ms-playwright"
+    if [[ "${SAFE}" != "true" ]]; then
+        echo "--- 工具快取"
+        rm -rf "${HOME}/.cache/copilot" "${HOME}/.cache/ms-playwright"
+    fi
 
     if has docker; then
         echo "--- Docker"
         docker builder prune -f
-        docker image prune -a -f
+        if [[ "${SAFE}" == "true" ]]; then
+            docker image prune -f
+        else
+            docker image prune -a -f
+        fi
     fi
 
-    sudo fstrim /
+    "${SUDO[@]}" fstrim /
 
     echo
     echo "WSL 已用空間: ${before} MB -> $(used_mb) MB"

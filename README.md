@@ -447,7 +447,18 @@ WSL 與 Windows 各有一支清理腳本，預設只預覽，加上參數才會�
 # WSL 內，用一般使用者執行（不要加 sudo）
 ./scripts/cleanup/cleanup-wsl.sh            # 預覽
 ./scripts/cleanup/cleanup-wsl.sh --apply    # 實際清理
+./scripts/cleanup/cleanup-wsl.sh --safe     # 保守清理：保留 Copilot／Playwright 快取與有 tag 的 image，不做 apt autoremove
 ```
+
+每週自動執行（systemd user timer，週一 12:00 跑 `--safe`，錯過的時間會在下次啟動 WSL 後補跑）：
+
+```bash
+./scripts/cleanup/install-schedule.sh               # 安裝
+./scripts/cleanup/install-schedule.sh --uninstall   # 移除
+journalctl --user -u wsl-cleanup.service            # 查看執行紀錄
+```
+
+排程記錄的是安裝當下的腳本路徑與 `PATH`，搬移 repo 或升級 Node.js 版本後請重新安裝。apt 清理與 `fstrim` 需要免密碼 sudo，否則這兩步會略過。
 
 ```powershell
 # Windows PowerShell
@@ -645,6 +656,7 @@ setup-wsl-ubuntu/
     ├── extra-tools.sh          # 額外工具（gh、awscli、gcloud、uv、Scrapling、npm AI 工具等，依選擇納入）
     └── cleanup/                # 磁碟清理（手動執行，不會被安裝腳本載入）
         ├── cleanup-wsl.sh      # WSL 端清理
+        ├── install-schedule.sh # 安裝每週清理排程
         └── cleanup-windows.ps1 # Windows 端清理
 ```
 
